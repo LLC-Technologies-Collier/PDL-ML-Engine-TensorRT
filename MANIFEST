@@ -1,8 +1,11 @@
 Changes
-lib/PDL/ML/Engine/TensorRT.pm
 LICENSE
 Makefile.PL
 MANIFEST
 MANIFEST.SKIP
 README.md
+TensorRT.xs
+lib/PDL/ML/Engine/TensorRT.pm
 t/00-load.t
+trt_bridge.cc
+trt_bridge.h

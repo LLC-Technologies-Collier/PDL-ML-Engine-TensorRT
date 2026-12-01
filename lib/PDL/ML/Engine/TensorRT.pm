@@ -4,12 +4,34 @@ use 5.016;
 use strict;
 use warnings;
 use Carp qw(croak);
+use PDL::LiteF;
+use XSLoader;
 
 our $VERSION = '0.011';
+XSLoader::load('PDL::ML::Engine::TensorRT', $VERSION);
 
 sub new {
   my ($class, %args) = @_;
-  return bless \%args, $class;
+  croak 'engine => $path is required' unless defined $args{engine};
+  my $ptr = _xs_load($args{engine});
+  return bless { _ptr => $ptr, engine => $args{engine} }, $class;
+}
+
+sub run {
+  my ($self, $input, $out_nelem) = @_;
+  my $in_f = float($input)->sever;
+  $out_nelem ||= $in_f->nelem;
+  my $raw = _xs_run_f32($self->{_ptr}, ${ $in_f->get_dataref }, $in_f->nelem, $out_nelem);
+  my $out = zeroes(float, $out_nelem);
+  ${ $out->get_dataref } = $raw;
+  $out->upd_data;
+  return $out;
+}
+
+sub DESTROY {
+  my ($self) = @_;
+  _xs_free($self->{_ptr}) if $self->{_ptr};
+  $self->{_ptr} = 0;
 }
 
 1;
@@ -20,24 +42,8 @@ __END__
 
 PDL::ML::Engine::TensorRT - NVIDIA TensorRT GPU inference engine for PDL ndarrays
 
-=head1 SYNOPSIS
-
-    use PDL::ML::Engine::TensorRT;
-    my $obj = PDL::ML::Engine::TensorRT->new;
-
-=head1 DESCRIPTION
-
-C<PDL::ML::Engine::TensorRT>: NVIDIA TensorRT GPU inference engine for PDL ndarrays.
-
-=head1 AUTHOR
-
-C.J. Collier E<lt>cjac@google.comE<gt>
-
 =head1 COPYRIGHT AND LICENSE
 
-Copyright (c) 2026 by Google LLC.
-
-This is free software; you can redistribute it and/or modify it under
-the same terms as the Perl 5 programming language system itself.
+Copyright (c) 2026 by Google LLC. Same terms as Perl itself.
 
 =cut
