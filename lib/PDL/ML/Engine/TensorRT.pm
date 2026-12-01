@@ -19,8 +19,9 @@ sub new {
 
 sub run {
   my ($self, $input, $out_nelem) = @_;
+  croak 'out_nelem must be a positive integer'
+    unless defined $out_nelem && $out_nelem =~ /\A[1-9]\d*\z/;
   my $in_f = float($input)->sever;
-  $out_nelem ||= $in_f->nelem;
   my $raw = _xs_run_f32($self->{_ptr}, ${ $in_f->get_dataref }, $in_f->nelem, $out_nelem);
   my $out = zeroes(float, $out_nelem);
   ${ $out->get_dataref } = $raw;
