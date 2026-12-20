@@ -69,6 +69,25 @@ sub new {
 
 sub device { return $_[0]->{device} // 'cuda:0'; }
 
+sub run_dlpack {
+  my ($self, $in_capsules, $out_specs) = @_;
+  croak 'in_capsules hashref required' unless ref($in_capsules) eq 'HASH';
+  require PDL::ML::NDArray;
+  my %in_pdl;
+  for my $name (sort keys %{$in_capsules}) {
+    my $cap = $in_capsules->{$name};
+    my $nd  = PDL::ML::NDArray->from_dlpack($cap, backend => 'cpu');
+    $in_pdl{$name} = $nd->to_pdl;
+  }
+  my $raw_out = $self->run(\%in_pdl);
+  my %out_caps;
+  for my $name (sort keys %{$raw_out}) {
+    my $nd = PDL::ML::NDArray->from_pdl($raw_out->{$name}, device => 'cpu');
+    $out_caps{$name} = $nd->to_dlpack(copy_on_readonly => 1, allow_bad => 0);
+  }
+  return \%out_caps;
+}
+
 sub _io_meta {
   my ($self) = @_;
   return $self->{_io_meta} if $self->{_io_meta};
