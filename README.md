@@ -29,6 +29,30 @@ Install Xcode Command Line Tools (`xcode-select --install`), then:
 brew install perl cpanm pkg-config
 ```
 
+#### Windows (Strawberry Perl + Visual Studio Build Tools + NVIDIA TensorRT)
+Official NVIDIA TensorRT Windows archives (`TensorRT-10.*.Windows.win10.cuda-*.zip`)
+export the MSVC C++ ABI. On `MSWin32`, `Makefile.PL` automatically compiles
+`trt_bridge.cc` into `pdl_trt_bridge.dll` with MSVC `cl.exe` (via `vcvars64.bat`)
+and links Strawberry Perl's MinGW `TensorRT.xs.dll` against the pure `extern "C"`
+bridge DLL.
+
+1. Install Strawberry Perl (5.40+ PDL Edition) and Visual Studio 2022 Build Tools
+   (`Microsoft.VisualStudio.Workload.VCTools` + Windows SDK).
+2. Install NVIDIA CUDA Toolkit (`cuda_cudart`, `cuda_cccl`, `libcublas`) to
+   `C:\opt\cuda12` (or set `CUDA_PATH`) and unpack NVIDIA TensorRT 10.x Windows
+   ZIP to `C:\opt\tensorrt` (or set `TENSORRT_ROOT`).
+3. Build and test:
+```cmd
+set TENSORRT_ROOT=C:\opt\tensorrt
+set CUDA_PATH=C:\opt\cuda12
+set PATH=C:\opt\tensorrt\lib;C:\opt\tensorrt\bin;C:\opt\cuda12\bin;%PATH%
+cpanm Alien::TensorRT
+perl Makefile.PL
+gmake
+gmake test
+gmake install
+```
+
 ## Installation
 
 ### From CPAN

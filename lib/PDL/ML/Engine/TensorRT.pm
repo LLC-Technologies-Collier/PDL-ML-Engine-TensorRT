@@ -9,6 +9,45 @@ use PDL::LiteF;
 use XSLoader;
 
 our $VERSION = '0.015';
+
+BEGIN {
+  if ($^O eq 'MSWin32') {
+    if (eval { require DynaLoader; require File::Spec; 1 }) {
+      my @dirs;
+      if (eval { require Alien::TensorRT; 1 }) {
+        my $libs = Alien::TensorRT->libs // '';
+        for my $d ($libs =~ /-L(\S+)/g) {
+          $d =~ s/\A"(.*)"\z/$1/;
+          push @dirs, $d if -d $d;
+          my $bin = File::Spec->catdir($d, File::Spec->updir, 'bin');
+          push @dirs, $bin if -d $bin;
+        }
+      }
+      for my $r (grep { defined && -d $_ } ($ENV{TENSORRT_ROOT}, 'C:/opt/tensorrt', $ENV{CUDA_PATH}, 'C:/opt/cuda')) {
+        for my $sub (qw(bin lib lib/x64)) {
+          my $d = File::Spec->catdir($r, $sub);
+          push @dirs, $d if -d $d;
+        }
+      }
+      for my $d (@dirs) {
+        if (CORE::index(lc($ENV{PATH} // ''), lc($d)) < 0) {
+          $ENV{PATH} = $d . ';' . ($ENV{PATH} // '');
+        }
+      }
+      for my $inc (@INC) {
+        next if ref $inc;
+        my $bridge = File::Spec->catfile(
+          $inc, 'auto', 'PDL', 'ML', 'Engine', 'TensorRT', 'pdl_trt_bridge.dll',
+        );
+        if (-f $bridge) {
+          DynaLoader::dl_load_file($bridge);
+          last;
+        }
+      }
+    }
+  }
+}
+
 XSLoader::load('PDL::ML::Engine::TensorRT', $VERSION);
 
 sub engine_name       { return 'tensorrt'; }
