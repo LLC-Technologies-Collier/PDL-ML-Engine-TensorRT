@@ -6,7 +6,6 @@ Makefile.PL
 README.md
 TensorRT.xs
 lib/PDL/ML/Engine/TensorRT.pm
-t/00-load.t
 t/02-compliance.t
 trt_bridge.cc
 trt_bridge.h
