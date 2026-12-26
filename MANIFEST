@@ -7,5 +7,6 @@ README.md
 TensorRT.xs
 lib/PDL/ML/Engine/TensorRT.pm
 t/02-compliance.t
+t/pdldoc.t
 trt_bridge.cc
 trt_bridge.h

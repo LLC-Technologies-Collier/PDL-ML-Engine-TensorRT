@@ -267,6 +267,205 @@ __END__
 
 PDL::ML::Engine::TensorRT - NVIDIA TensorRT GPU inference engine for PDL ndarrays
 
+=head1 SYNOPSIS
+
+    use PDL;
+    use PDL::ML::Engine::TensorRT;
+
+    my $eng = PDL::ML::Engine::TensorRT->load('model.engine');
+    my $out = $eng->predict($input);
+
+=head1 DESCRIPTION
+
+Runs serialized TensorRT engines on ndarrays. An engine file only works with the
+kind of GPU and the TensorRT version that it was built for.
+
+PDL dimensions are in the reverse of the order that TensorRT uses, so an input of
+shape (1, 3, 224, 224) is an ndarray of dimensions (224, 224, 3, 1).
+
+=head1 METHODS
+
+=head2 load
+
+=for ref
+
+Load an engine file onto a CUDA device.
+
+=for usage
+
+    my $eng = PDL::ML::Engine::TensorRT->load($path, device => 'cuda:1');
+
+C<device> is C<auto> (the default), C<cuda>, or C<cuda:> and a number. The first
+two mean C<cuda:0>. A number above 0 also makes that device the current one for
+CUDA in this thread. For C<cuda:0> the current device is not changed, so the
+engine is loaded onto whichever one is current.
+
+Dies if the file cannot be loaded or there is no such device.
+
+=head2 new
+
+=for ref
+
+Load an engine file onto the current CUDA device.
+
+=for usage
+
+    my $eng = PDL::ML::Engine::TensorRT->new(engine => $path);
+
+C<engine> is required. Dies if the file cannot be loaded.
+
+=head2 run
+
+=for ref
+
+Run the engine.
+
+=for usage
+
+    my $outputs = $eng->run({ $name => $input, ... });
+    my $output  = $eng->run($input, $out_nelem);
+
+The first form takes a hashref with an ndarray for every input, and returns a
+hashref of output ndarrays by name. Inputs are converted to the type that the
+engine needs. If an input has dimensions that are not fixed, they are set from
+the ndarray. The size of an input whose dimensions are all fixed is not checked,
+so make sure that it is right. Dies if an input is missing, unknown, or not an
+ndarray, or if TensorRT reports an error.
+
+The second form is for an engine whose first two tensors are an input and an
+output of 32-bit floats with fixed dimensions. C<$out_nelem> is the number of
+elements in the output, and is required. The input is converted to C<float>. The
+result is a C<float> ndarray with one dimension. Dies if the number of elements in
+the input or output is wrong.
+
+=head2 predict
+
+=for ref
+
+Run an engine that has a single input.
+
+=for usage
+
+    my $output  = $eng->predict($input);
+    my @outputs = $eng->predict($input);
+    $eng->predict($input, $buffer);
+
+Returns the first output in scalar context, and all outputs in the order of
+L</outputs> in list context. If C<$buffer> is given and there is only one output,
+the output is assigned to it, and it is returned. With several outputs the buffer
+is ignored. Dies if the engine does not have exactly one input.
+
+=head2 run_dlpack
+
+=for ref
+
+Run the engine on DLPack capsules.
+
+=for usage
+
+    my $capsules = $eng->run_dlpack({ $name => $capsule, ... });
+
+Takes a hashref of DLPack capsules in CPU memory by input name, and returns a
+hashref of capsules by output name, also in CPU memory. The engine is run with
+L</run>. Needs L<PDL::ML::NDArray>. A second argument is accepted, but ignored.
+
+=head2 inputs
+
+=for ref
+
+Describe the inputs of the engine.
+
+=for usage
+
+    for my $input (@{ $eng->inputs }) {
+        print "$input->{name}: $input->{type} (@{ $input->{dims} })\n";
+    }
+
+Returns an arrayref of hashrefs with C<name>, C<dims> (an arrayref in PDL order),
+and C<type> (a PDL type). A dimension that is not fixed is -1. Booleans are given
+as C<byte>. Types that are not supported, such as 16-bit floats, are given as
+C<float>, and cannot be used.
+
+=head2 outputs
+
+=for ref
+
+Describe the outputs of the engine.
+
+=for usage
+
+    my $outputs = $eng->outputs;
+
+Returns the same structure as L</inputs>.
+
+=head2 tensor_names
+
+=for ref
+
+Return the names of the inputs, followed by those of the outputs.
+
+=for usage
+
+    my @names = @{ $eng->tensor_names };
+
+Returns an arrayref.
+
+=head2 device
+
+=for ref
+
+Return the name of the device that was asked for when the engine was loaded.
+
+=for usage
+
+    my $device = $eng->device;
+
+For an object from L</new>, this is always C<cuda:0>.
+
+=head2 available_devices
+
+=for ref
+
+List the kinds of device that can be used.
+
+=for usage
+
+    my @devices = PDL::ML::Engine::TensorRT->available_devices;
+
+Always returns C<cuda>. It does not check that there is a GPU.
+
+=head2 engine_name
+
+=for ref
+
+Return the name of this engine, C<tensorrt>.
+
+=for usage
+
+    my $name = PDL::ML::Engine::TensorRT->engine_name;
+
+=head2 backend_version
+
+=for ref
+
+Return the version of this module.
+
+=for usage
+
+    my $version = PDL::ML::Engine::TensorRT->backend_version;
+
+This is not the version of the TensorRT library.
+
+=head2 integer_type
+
+=for ref
+
+Return the PDL type that this engine prefers for integers, C<long>.
+
+=for usage
+
+    my $type = PDL::ML::Engine::TensorRT->integer_type;
+
 =head1 COPYRIGHT AND LICENSE
 
 Copyright (c) 2026 by Google LLC. Same terms as Perl itself.

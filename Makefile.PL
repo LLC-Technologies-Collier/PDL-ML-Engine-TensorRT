@@ -73,6 +73,7 @@ WriteMakefile(
 
 package MY;
 sub postamble {
+  my $pdldoc = PDL::Core::Dev->can('pdldoc_add') ? PDL::Core::Dev::pdldoc_add() : '';
   if ($win_msvc_bridge) {
     (my $vc_win  = $vcvars64)       =~ s{/}{\\}g;
     (my $dll_win = $win_bridge_dll) =~ s{/}{\\}g;
@@ -83,7 +84,7 @@ sub postamble {
     print {$bfh} "if errorlevel 1 exit /b 1\r\n";
     print {$bfh} "cl /nologo /LD /O2 /EHsc /std:c++17 /MD /DPDL_TRT_BRIDGE_EXPORTS /I. $win_inc_flags trt_bridge.cc /link $win_libpaths $win_lib_files /OUT:\"$dll_win\"\r\n";
     close $bfh;
-    return <<"MAKE";
+    return $pdldoc . <<"MAKE";
 $win_bridge_dll: trt_bridge.cc trt_bridge.h _build_trt_bridge.bat
 \t\$(NOECHO) \$(MKPATH) blib/arch/auto/PDL/ML/Engine/TensorRT
 \tcmd /c _build_trt_bridge.bat
@@ -91,7 +92,7 @@ $win_bridge_dll: trt_bridge.cc trt_bridge.h _build_trt_bridge.bat
 \$(INST_DYNAMIC): $win_bridge_dll
 MAKE
   }
-  return <<"MAKE";
+  return $pdldoc . <<"MAKE";
 trt_bridge\$(OBJ_EXT): trt_bridge.cc trt_bridge.h
 \t$cxx $cxxflags -O2 -fPIC $cflags -I. -c trt_bridge.cc -o trt_bridge\$(OBJ_EXT)
 MAKE
